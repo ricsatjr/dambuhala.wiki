@@ -1,117 +1,220 @@
-# Empirical Models
+# Empirical Models — Peak Discharge
 
-## Overview
+> **Notice:** This page is under review by the repository owner. Content was drafted with AI assistance. Verify equations and statistics against the primary references before use in any professional context.
 
-Peak outflow discharge from a dam breach is estimated using empirical regression models derived from historical dam failure databases. These models express peak discharge (Qp) as a function of reservoir water volume above the breach (Vw) and water height above the breach (Hw).
+`dambuhala` estimates peak breach outflow using published empirical models that require only reservoir characteristics available prior to failure. No breach geometry data (width, side slopes, formation time) is needed as input — these parameters are inherently embedded in the regression coefficients.
 
-`dambuhala` implements multiple models simultaneously. Results are reported as a range to reflect genuine uncertainty in breach prediction. The spread across models gives a practical uncertainty envelope appropriate for preliminary assessment.
+---
+
+## Notation
+
+| Symbol | Description | SI unit |
+|--------|-------------|---------|
+| `Qp` | Peak outflow from breach | m³/s |
+| `Vw` | Volume of water above breach invert at failure | m³ |
+| `Hw` | Depth of water above breach invert at failure | m |
+| `g`  | Gravitational acceleration | m/s² (9.81) |
+
+> **Unit note:** `Vw` is in **m³** throughout. Published data often quote volumes in million m³ (Mm³); multiply by 10⁶ before passing to any formula (e.g. 22.8 Mm³ → 22.8 × 10⁶ m³).
 
 ---
 
 ## Implemented Models
 
-### Wang et al. (2018)
-
-**Reference:** Wang, B., Chen, Y., Wu, C., Peng, Y., Song, J., Liu, W., Liu, X. (2018). Empirical and semi-analytical models for predicting peak outflows caused by embankment dam failures. *Journal of Hydrology*, 562, 692–702. https://doi.org/10.1016/j.jhydrol.2018.05.049
-
-**Equation (Eq. 4):**
-```
-Qp = 0.0370 × (Vw_M / Hw³)^(-0.4262) × (g × Vw_M^(5/3))^0.5
-```
-
-Where:
-- `Vw_M` = reservoir volume above breach in million m³
-- `Hw` = water height above breach (m)
-- `g` = gravitational acceleration (m/s²)
-
-**Notes:** Semi-analytical derivation, validated against a global failure database. Applicable to earthfill and rockfill dams.
+Models are listed in order of increasing predictive performance as evaluated by Wang et al. (2018) against a 40-case historical failure database.
 
 ---
 
-### Froehlich (1995)
+### Kirkpatrick (1977)
 
-**Reference:** Froehlich, D.C. (1995). Peak outflow from breached embankment dam. *Journal of Water Resources Planning and Management*, 121(1), 90–97.
-
-**Equation:**
 ```
-Qp = 0.272 × (Vw)^0.454 × (Hw)^1.24
+Qp = 1.268 × (Hw + 0.3)^2.5
 ```
 
-Where:
-- `Vw` = reservoir volume above breach (m³)
-- `Hw` = water height above breach (m)
+Uses depth only. Tends to under-predict at higher discharge values.
 
-**Notes:** One of the most widely cited and applied empirical breach models. Derived from 22 embankment dam failures.
+| R² | RRMSE | em | ±2Sₑ |
+|----|-------|----|------|
+| 0.61 | 0.175 | −0.268 | ±0.874 |
+
+---
+
+### Bureau of Reclamation (1982)
+
+```
+Qp = 19.1 × Hw^1.85
+```
+
+Depth-only formula from USBR guidelines. Comparable accuracy to Kirkpatrick.
+
+| R² | RRMSE | em | ±2Sₑ |
+|----|-------|----|------|
+| 0.71 | 0.190 | +0.138 | ±0.846 |
+
+---
+
+### Evans (1986)
+
+```
+Qp = 0.72 × Vw^0.53
+```
+
+Volume-only formula. Lower accuracy than models combining Vw and Hw.
+
+| R² | RRMSE | em | ±2Sₑ |
+|----|-------|----|------|
+| 0.70 | 0.186 | +0.161 | ±0.843 |
 
 ---
 
 ### MacDonald & Langridge-Monopolis (1984)
 
-**Reference:** MacDonald, T.C., Langridge-Monopolis, J. (1984). Breaching characteristics of dam failures. *Journal of Hydraulic Engineering*, 110(5), 567–586.
-
-**Equation:**
 ```
 Qp = 1.154 × (Vw × Hw)^0.412
 ```
 
-**Notes:** Among the earliest widely adopted empirical models. Tends toward conservative (higher) estimates; useful as an upper bound.
+Uses the "dam factor" `Vw × Hw` as a combined energy index. Calibrated on a dataset that includes both embankment and concrete dams — may over-predict for earthfill dams.
+
+| R² | RRMSE | em | ±2Sₑ |
+|----|-------|----|------|
+| 0.82 | 0.139 | +0.043 | ±0.686 |
 
 ---
 
-### Von Thun & Gillette (1990)
+### Costa (1985)
 
-**Reference:** Von Thun, J.L., Gillette, D.R. (1990). *Guidance on breach parameters*. Internal memorandum, U.S. Bureau of Reclamation, Denver, Colorado.
-
-**Equation:**
 ```
-Qp = 19.1 × Hw^1.85     (for Vw/Hw² < 1.24 × 10^6)
-Qp = 1.205 × Vw^0.48 + 0.0 × Hw  (for Vw/Hw² ≥ 1.24 × 10^6)
-```
-
-**Notes:** Simple and robust. Widely used in practice for rapid screening.
-
----
-
-### Pierce et al. (2010)
-
-**Reference:** Pierce, M.W., Thornton, C.I., Abt, S.R. (2010). Predicting peak outflow from breached embankment dams. *Journal of Hydrologic Engineering*, 15(5), 338–349.
-
-**Equation:**
-```
-Qp = 0.194 × (Vw)^0.718 × (Hw)^0.0
+Qp = 0.981 × (Vw × Hw)^0.42
 ```
 
-**Notes:** More recent regression with updated failure database. Good agreement with Froehlich for mid-range reservoir sizes.
+Similar dam-factor approach to MacDonald & Langridge-Monopolis. Also calibrated on mixed dam types; the same caution applies.
+
+| R² | RRMSE | em | ±2Sₑ |
+|----|-------|----|------|
+| 0.83 | 0.135 | +0.036 | ±0.673 |
 
 ---
 
-## Uncertainty Envelope
+### Froehlich (1995)
 
-Results from all implemented models are reported together:
+```
+Qp = 0.607 × Vw^0.295 × Hw^1.24
+```
 
-| Output | Description |
-|---|---|
-| Qp per model | Peak discharge from each individual model (m³/s) |
-| Qp_min | Minimum across all models |
-| Qp_median | Median across all models |
-| Qp_max | Maximum across all models |
+Derived from multiple regression on 22 embankment dam failures. Failure mode and average embankment width were tested and found not to improve the regression significantly. Uncertainty band of approximately ±⅓ order of magnitude — notably better than pre-1995 models.
 
-The range between Qp_min and Qp_max represents the practical uncertainty in peak discharge estimation given the available inputs.
+Prediction limits for a future observation at confidence level (1 − α):
+
+```
+ln Qp,lower  ≤  ln Qp  ≤  ln Qp,upper
+```
+
+where σ = 0.4899 (standard error of ln Qp). See Froehlich (1995) for the full prediction interval formula using the hat matrix.
+
+| R² | RRMSE | em | ±2Sₑ |
+|----|-------|----|------|
+| 0.92 | 0.074 | −0.077 | ±0.425 |
 
 ---
 
-## Breach Geometry Parameters
+### Webby (1996)
 
-In addition to peak discharge, breach geometry parameters (breach width, formation time) are needed as boundary conditions for LISFLOOD-FP. These are also estimated empirically by dam type.
+```
+Qp = 0.0443 × √g × Vw^0.365 × Hw^1.405
+```
 
-*Details to be added in Phase 1 development — see [Development Roadmap](Development-Roadmap).*
+Derived from the same dimensionless framework as Wang et al. (2018). The dimensionless form is:
+
+```
+Qp / √(g × Vw^(5/3)) = f(Hw / Vw^(1/3))
+```
+
+| R² | RRMSE | em | ±2Sₑ |
+|----|-------|----|------|
+| 0.95 | 0.059 | −0.061 | ±0.331 |
 
 ---
 
-## Hydrograph Shape
+### Wang et al. (2018) — Equation 4
 
-The time-varying breach hydrograph Q(t) is generated by fitting a Beta probability distribution to the estimated peak discharge and total outflow volume. The Beta distribution naturally produces a hydrograph-like shape (rapid rise, single peak, gradual recession) with tunable parameters.
+```
+Qp = 0.0370 × √(g × Vw^(5/3)) × (Vw / Hw³)^(−0.4262)
+```
 
-The total outflow volume is estimated as a fraction of the reservoir volume above the breach, depending on breach type and dam characteristics.
+Derived from dimensional analysis using the same non-dimensional discharge grouping. Calibrated on 40 historical embankment dam failures (the largest dataset among the implemented models). Best-performing model using only Vw and Hw. Zero mean error (em = 0) by construction.
 
-*See source code in `breach/hydrograph.py` for full implementation details.*
+Equivalent expanded form:
+
+```
+Qp = 0.0370 × √g × Vw^0.407 × Hw^1.279
+```
+
+| R² | RRMSE | em | ±2Sₑ |
+|----|-------|----|------|
+| 0.96 | 0.056 | 0.000 | ±0.319 |
+
+Wang et al. (2018) also present models incorporating embankment length (El) and average embankment width (Ew). These add only marginal improvement over Equation 4 (R² increases from 0.962 to 0.964 at most), confirming that Vw and Hw are the dominant predictors. Those extended models are not implemented here as the additional parameters are rarely known in preliminary assessment.
+
+---
+
+## Performance Summary
+
+Statistics from validation against the Wang et al. (2018) 40-case database.  
+`em` = mean log₁₀ error; ±2Sₑ = approximate 95% uncertainty band in log₁₀ cycles.
+
+| Model | R² | RRMSE | em | ±2Sₑ |
+|-------|----|-------|----|------|
+| Kirkpatrick (1977) | 0.61 | 0.175 | −0.268 | ±0.874 |
+| Bureau of Reclamation (1982) | 0.71 | 0.190 | +0.138 | ±0.846 |
+| Evans (1986) | 0.70 | 0.186 | +0.161 | ±0.843 |
+| MacDonald & L-M (1984) | 0.82 | 0.139 | +0.043 | ±0.686 |
+| Costa (1985) | 0.83 | 0.135 | +0.036 | ±0.673 |
+| Froehlich (1995) | 0.92 | 0.074 | −0.077 | ±0.425 |
+| Webby (1996) | 0.95 | 0.059 | −0.061 | ±0.331 |
+| **Wang et al. (2018)** | **0.96** | **0.056** | **0.000** | **±0.319** |
+
+A positive `em` indicates systematic over-prediction; negative indicates under-prediction.
+
+---
+
+## Usage
+
+```python
+from dambuhala.breach.peak_discharge import peak_discharge, peak_discharge_range
+
+# Apishapa Dam (historical case): Vw = 22.8 Mm³, Hw = 28.0 m
+Vw = 22.8e6   # m³
+Hw = 28.0     # m
+
+# All models
+results = peak_discharge(Vw=Vw, Hw=Hw)
+for model, qp in results.items():
+    print(f"{model:<30s}  {qp:>10,.0f} m³/s")
+
+# Uncertainty envelope
+envelope = peak_discharge_range(Vw=Vw, Hw=Hw)
+print(f"Min:    {envelope['min']:>10,.0f} m³/s")
+print(f"Median: {envelope['median']:>10,.0f} m³/s")
+print(f"Max:    {envelope['max']:>10,.0f} m³/s")
+
+# Single model only
+from dambuhala.breach.peak_discharge import wang_2018
+qp = wang_2018(Vw=Vw, Hw=Hw)
+```
+
+---
+
+## Applicability Notes
+
+- All models were calibrated on embankment (earthfill/rockfill) dam failures only — do not apply to concrete gravity or arch dams.
+- The database covers `Vw` from 0.013 to 701 Mm³ and `Hw` from 1.7 to 77.4 m. Predictions outside this range are extrapolations.
+- Models with positive `em` (BoR, Evans, MacDonald, Costa) tend to over-predict; negative `em` (Kirkpatrick, Froehlich, Webby) tend to under-predict.
+- For preliminary hazard screening, running all models and reporting the range is recommended over selecting a single model.
+
+---
+
+## References
+
+Froehlich, D.C. (1995). Peak outflow from breached embankment dam. *Journal of Water Resources Planning and Management*, 121(1), 90–97. https://doi.org/10.1061/(ASCE)0733-9496(1995)121:1(90)
+
+Wang, B., Chen, Y., Wu, C., Peng, Y., Song, J., Liu, W., Liu, X. (2018). Empirical and semi-analytical models for predicting peak outflows caused by embankment dam failures. *Journal of Hydrology*, 562, 692–702. https://doi.org/10.1016/j.jhydrol.2018.05.049
