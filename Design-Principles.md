@@ -32,7 +32,11 @@ Each component of the workflow — inputs, breach hydrograph, inundation, output
 - Substitution of better data where available (e.g., using a known Vw instead of the DEM-derived estimate)
 - Independent testing and validation of each component
 
-### 4. Open and reproducible
+### 4. Model-agnostic outputs
+
+`dambuhala` generates inputs for flood routing — conditioned terrain, breach hydrographs, and boundary condition files — in standard formats compatible with a range of flood routing models. The choice of which model to use for inundation simulation is left to the user. See [Flood Routing Models](https://github.com/ricsatjr/dambuhala/wiki/Flood-Routing-Models) for guidance on compatible options.
+
+### 5. Open and reproducible
 
 All software dependencies are open source. Output formats are standard and compatible with widely used open-source GIS applications (particularly QGIS):
 
