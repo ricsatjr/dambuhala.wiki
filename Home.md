@@ -1,5 +1,11 @@
 # dambuhala Wiki
 
+> **Notice:** The content of this Wiki is under active development and has not been fully
+> reviewed for technical accuracy by the repository owner. Some sections were drafted with
+> AI assistance and are pending verification. This documentation is provided for
+> informational purposes only. The repository owner assumes no liability for decisions
+> made based on information contained herein. See the full [Disclaimer](Disclaimer) for details.
+
 Welcome to the technical documentation for `dambuhala`, an open-source Python toolkit for preliminary hydrological hazard assessment of large dams.
 
 ---
@@ -16,6 +22,7 @@ Welcome to the technical documentation for `dambuhala`, an open-source Python to
 | [LISFLOOD-FP Setup](LISFLOOD-FP-Setup) | Installation and interface notes for the inundation engine |
 | [Limitations and Uncertainty](Limitations-and-Uncertainty) | Known limitations, uncertainty sources, appropriate use |
 | [Usage Examples](Usage-Examples) | Worked examples for each module |
+| [Disclaimer](Disclaimer) | Liability, AI-assisted content notice, scope of use |
 
 ---
 
