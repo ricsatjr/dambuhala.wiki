@@ -5,18 +5,18 @@
 ```
 dambuhala/
 ├── inputs/
-│   ├── dem.py          # DEM acquisition and hydrological conditioning
-│   └── reservoir.py    # Reservoir volume and geometry estimation (bathtub method)
+│   ├── dem.py              # DEM acquisition and hydrological conditioning
+│   └── reservoir.py        # Reservoir volume and geometry estimation (bathtub method)
 ├── breach/
 │   ├── peak_discharge.py   # Empirical peak discharge models
 │   ├── hydrograph.py       # Breach hydrograph generation (Beta distribution)
-│   └── parameters.py       # Empirical breach geometry parameters by dam type
-├── inundation/
-│   ├── preprocess.py   # DEM conditioning and river network extraction
-│   └── lisflood.py     # LISFLOOD-FP input generation, execution, output parsing
+│   └── parameters.py       # Empirical breach geometry parameters
+├── routing_inputs/
+│   ├── terrain.py          # Conditioned DEM export for flood routing
+│   └── boundary.py         # Boundary condition file generation (standard formats)
 └── outputs/
-    ├── hydrograph.py   # CSV export
-    └── spatial.py      # GeoPackage / GeoTIFF export
+    ├── hydrograph.py       # Hydrograph CSV export and plotting
+    └── spatial.py          # Spatial output formatting and GeoPackage export
 ```
 
 ---
@@ -24,72 +24,58 @@ dambuhala/
 ## Data Flow
 
 ```
-Dam location (lat/lon)
-        │
-        ▼
-┌───────────────┐
-│  inputs/      │  ← MERIT DEM / ALOS World 3D / MERIT Hydro
-│  dem.py       │     (freely available, auto-fetched)
-│  reservoir.py │
-└───────┬───────┘
-        │  Vw (reservoir volume)
-        │  Hw (water height above breach)
-        │  Conditioned downstream DEM
-        ▼
-┌───────────────────────────┐
-│  breach/                  │
-│  peak_discharge.py        │  → Qp per model (m³/s)
-│  parameters.py            │  → Breach width, formation time
-│  hydrograph.py            │  → Q(t) time series
-└───────────┬───────────────┘
-            │  Breach hydrograph Q(t)
-            │  CSV export (outputs/hydrograph.py)
-            ▼
-┌───────────────────────────┐
-│  inundation/              │
-│  preprocess.py            │  ← Conditioned DEM, river network
-│  lisflood.py              │  → LISFLOOD-FP run → depth rasters
-└───────────┬───────────────┘
-            │  Water depth per cell (GeoTIFF)
-            ▼
-┌───────────────────────────┐
-│  outputs/                 │
-│  spatial.py               │  → Depth zone polygons → GeoPackage
-└───────────────────────────┘
+[Global DEMs]
+      │
+      ▼
+inputs/dem.py          ── Hydrologically conditioned DEM
+      │
+      ├──► inputs/reservoir.py    ── Vw, Hw (reservoir characterization)
+      │              │
+      │              ▼
+      │        breach/peak_discharge.py   ── Peak Qp (multiple models, uncertainty range)
+      │              │
+      │              ▼
+      │        breach/hydrograph.py       ── Time-varying breach hydrograph
+      │              │
+      ├──────────────┤
+      │              ▼
+      │    routing_inputs/terrain.py      ── Conditioned DEM (GeoTIFF)
+      │    routing_inputs/boundary.py     ── Boundary conditions (model-specific formats)
+      │
+      ▼
+outputs/hydrograph.py  ── CSV + plots
+outputs/spatial.py     ── GeoPackage, GeoTIFF
 ```
+
+The `routing_inputs` module stops at the boundary of `dambuhala`'s scope. Flood inundation simulation is performed externally using the user's flood routing model of choice, which consumes the conditioned DEM and boundary condition files. See [Flood Routing Models](Flood-Routing-Models) for compatible options.
 
 ---
 
 ## Dependencies
 
-### Core (Phase 1)
-| Package | Purpose |
-|---|---|
-| `numpy` | Array operations |
-| `scipy` | Beta distribution, optimization, interpolation |
-| `matplotlib` | Hydrograph plotting |
+### Current
+- `numpy`
+- `scipy`
+- `matplotlib`
 
-### Spatial (Phase 2–3)
-| Package | Purpose |
-|---|---|
-| `rasterio` | Raster I/O and processing |
-| `pysheds` | Hydrological DEM conditioning, flow network |
-| `geopandas` | Vector data handling |
-| `shapely` | Geometric operations |
+### Planned (Phase 2–3)
+- `rasterio` — raster I/O and processing
+- `pysheds` — hydrological conditioning and flow network extraction
+- `geopandas` — vector data handling
+- `shapely` — geometric operations
 
-### External Engine (Phase 3)
-| Software | Purpose |
-|---|---|
-| LISFLOOD-FP v5.9 | 2D flood inundation routing |
-
-See [LISFLOOD-FP Setup](LISFLOOD-FP-Setup) for installation details.
+### External (user-provided)
+Flood inundation simulation requires a separate flood routing model installed and run independently by the user. `dambuhala` does not link to, depend on, or distribute any flood routing software. See [text](url) for guidance.
 
 ---
 
-## Output Formats
+## Data Sources
 
-| Output | Format | Compatible with |
+All primary inputs are freely available:
+
+| Data | Source | Resolution |
 |---|---|---|
-| Breach hydrograph | CSV | Any spreadsheet or plotting tool |
-| Flood depth raster | GeoTIFF | QGIS, GDAL, rasterio |
-| Flood depth zones | GeoPackage (`.gpkg`) | QGIS, GDAL, geopandas |
+| Terrain (DEM) | MERIT DEM / ALOS World 3D | 90m / 12.5m |
+| River network | MERIT Hydro | 90m |
+| Reservoir extent | DEM-derived | — |
+| Downstream exposure | OpenStreetMap, PSA (Philippines) | — |
